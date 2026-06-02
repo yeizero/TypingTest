@@ -10,7 +10,7 @@ using namespace std;
 const int LINES_DISPLAY = 5;
 const int TIME_LINE_GAP = 1;
 // const int BREAKLINE_LEN = 80;
-const auto FOCUS_TEXT_COLOR = rang::fgB::magenta;
+const auto FOCUS_TEXT_COLOR = rang::fgB::cyan;
 const auto WRONG_TEXT_COLOR = rang::fgB::red;
 const auto WRONG_SPACE_COLOR = rang::bg::red;
 
