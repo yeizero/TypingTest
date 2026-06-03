@@ -119,7 +119,7 @@ int main() {
         string path;
         string raw_line;
         getline(cin, path);
-        std::ifstream file(path);
+        ifstream file(path);
         if (file.is_open()) {
             bool fail = false;
             while(getline(file, raw_line)) {
@@ -129,6 +129,7 @@ int main() {
                 }
                 lines_raw.emplace_back(raw_line);
             }
+
             if (fail) {
                 cout << rang::fg::red 
                     << "檔案無法開啟，只支援UTF8編碼。" 
@@ -138,7 +139,7 @@ int main() {
                     << ter::clear::current_line;
                 continue;
             }
-            
+
             for(auto& line : lines_raw) {
                 auto slice = line.as_slice().trim_end();
                 if (slice.len() == 0) continue;
@@ -163,7 +164,7 @@ int main() {
     unique_lock<mutex> mtx(info.mtx, defer_lock);
 
     thread timer_thread(timer_task, ref(info));
-    
+
     int typed_cnt = 0;
     int wrong_cnt = 0;
     int contribute_cnt = 0;

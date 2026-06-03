@@ -1,28 +1,8 @@
 #pragma once
 #include <iostream>
-#include <thread>
-#include <chrono>
+using namespace std;
 using u32 = uint32_t;
 using i32 = int32_t;
-
-#ifdef _WIN32
-    #include <windows.h>
-    DWORD oldInputMode, oldOutputMode;
-    UINT oldCP;
-#else
-    #include <termios.h>
-    #include <unistd.h>
-    struct termios oldt;
-#endif
-
-namespace _ansi {
-
-template <typename T>
-inline std::ostream& apply(std::ostream& os, T v) {
-    return os << "\x1b[" << (int)v << "m";
-}
-
-}
 
 namespace rang {
 
@@ -65,13 +45,18 @@ enum class bgB {
     blue    = 104, magenta = 105, cyan    = 106, gray    = 107
 };
 
-inline std::ostream& operator<<(std::ostream& os, style v) { return _ansi::apply(os, v); }
-inline std::ostream& operator<<(std::ostream& os, fg v)    { return _ansi::apply(os, v); }
-inline std::ostream& operator<<(std::ostream& os, bg v)    { return _ansi::apply(os, v); }
-inline std::ostream& operator<<(std::ostream& os, fgB v)   { return _ansi::apply(os, v); }
-inline std::ostream& operator<<(std::ostream& os, bgB v)   { return _ansi::apply(os, v); }
+template <typename T>
+inline ostream& apply(ostream& os, T v) {
+    return os << "\x1b[" << (int)v << "m";
+}
 
-inline std::ostream& reset(std::ostream& os) {
+inline ostream& operator<<(ostream& os, style v) { return apply(os, v); }
+inline ostream& operator<<(ostream& os, fg v)    { return apply(os, v); }
+inline ostream& operator<<(ostream& os, bg v)    { return apply(os, v); }
+inline ostream& operator<<(ostream& os, fgB v)   { return apply(os, v); }
+inline ostream& operator<<(ostream& os, bgB v)   { return apply(os, v); }
+
+inline ostream& reset(ostream& os) {
     return os << style::reset;
 }
 
@@ -79,19 +64,11 @@ inline std::ostream& reset(std::ostream& os) {
 
 namespace ter {
 
-void sleep_ms(unsigned long long ms) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
-}
-
-inline void gotoxy(int x, int y) {
-    std::cout << "\x1b[" << y << ";" << x << "H" << std::flush;
-}
-
 enum class cursor_move_dir {
     up = 0,    // A
     down = 1,  // B
     right = 2, // C
-    left = 3,  // D,
+    left = 3,  // D
     nxtline = 4, // E
     prvline = 5, // F
 };
@@ -119,28 +96,28 @@ enum class clear {
     until_new_line = 0,
 };
 
-inline std::ostream& operator<<(std::ostream& os, const cursor_move& v) {
+inline ostream& operator<<(ostream& os, const cursor_move& v) {
     if (v.count <= 0) return os;
     return os << "\x1b[" << v.count << (char)('A' + (int)v.dir);
 }
 
-inline std::ostream& operator<<(std::ostream& os, const clear& v) {
+inline ostream& operator<<(ostream& os, const clear& v) {
     return os << "\x1b[" << (int)v << 'K';
 }
 
-inline std::ostream& hide(std::ostream& os) {
+inline ostream& hide(ostream& os) {
     return os << "\x1b[?25l";
 }
 
-inline std::ostream& show(std::ostream& os) {
+inline ostream& show(ostream& os) {
     return os << "\x1b[?25h";
 }
 
-inline std::ostream& save_pos(std::ostream& os) {
+inline ostream& save_pos(ostream& os) {
     return os << "\x1b[s";
 }
 
-inline std::ostream& restore_pos(std::ostream& os) {
+inline ostream& restore_pos(ostream& os) {
     return os << "\x1b[u";
 }
 
