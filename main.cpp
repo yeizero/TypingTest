@@ -9,7 +9,6 @@ using namespace std;
 
 const int LINES_DISPLAY = 5;
 const int TIME_LINE_GAP = 1;
-// const int BREAKLINE_LEN = 80;
 const auto FOCUS_TEXT_COLOR = rang::fgB::cyan;
 const auto WRONG_TEXT_COLOR = rang::fgB::red;
 const auto WRONG_SPACE_COLOR = rang::bg::red;
@@ -70,7 +69,11 @@ void timer_task(ShareInfo& info) {
     }
 }
 
-Utf8String styled_compare(Utf8String& input, Utf8String::Slice ans, int& wrong_cnt) {
+Utf8String styled_compare(
+    Utf8String& input, 
+    Utf8String::Slice ans, 
+    int& wrong_cnt
+) {
     Utf8String str;
     for(int i=0; i<input.len(); i++) {
         bool wrong = i >= ans.len() || input[i] != ans[i];
@@ -106,56 +109,44 @@ void word_contribute_count(Utf8String& input, Utf8String::Slice ans, int& cnt) {
     cnt++;
 }
 
+vector<Utf8String> read_file() {
+    vector<Utf8String> lines;
+    string path, raw_line;
+    while(true) {
+        cout << "輸入檔案位置：";
+        getline(cin, path);
+        ifstream file(path);
+        bool valid = true;
+        if (file) {
+            while(getline(file, raw_line)) {
+                if (!Utf8String::is_valid(raw_line)) {
+                    valid = false;
+                    break;
+                }
+                lines.emplace_back(move(raw_line));
+            }
+            if (valid) return lines;
+        }
+        lines.clear();
+        cout << rang::fg::red;
+        if (!valid) cout << "檔案無法開啟，只支援UTF8編碼。";
+        else cout << "檔案無法開啟，請重試。";
+        cout << rang::reset 
+             << ter::clear::until_new_line
+             << ter::move::prvline(1) 
+             << ter::clear::current_line;
+    }
+}
+
 int main() {
     init();
 
-    vector<Utf8String> lines_raw;
+    vector<Utf8String> lines_raw = read_file();
     vector<Utf8String::Slice> lines;
-
-    while(1) {
-        lines_raw.clear();
-
-        cout << "輸入檔案位置：";
-        string path;
-        string raw_line;
-        getline(cin, path);
-        ifstream file(path);
-        if (file.is_open()) {
-            bool fail = false;
-            while(getline(file, raw_line)) {
-                if (!Utf8String::is_valid(raw_line)) {
-                    fail = true;
-                    break;
-                }
-                lines_raw.emplace_back(raw_line);
-            }
-
-            if (fail) {
-                cout << rang::fg::red 
-                    << "檔案無法開啟，只支援UTF8編碼。" 
-                    << rang::reset 
-                    << ter::clear::until_new_line
-                    << ter::move::prvline(1) 
-                    << ter::clear::current_line;
-                continue;
-            }
-
-            for(auto& line : lines_raw) {
-                auto slice = line.as_slice().trim_end();
-                if (slice.len() == 0) continue;
-                lines.push_back(slice);   
-            }
-
-            cout<<ter::move::prvline(1);
-            break;
-        } else {
-            cout << rang::fg::red 
-                 << "檔案無法開啟，請重試。" 
-                 << rang::reset 
-                 << ter::clear::until_new_line
-                 << ter::move::prvline(1) 
-                 << ter::clear::current_line;
-        }
+    for(auto& line : lines_raw) {
+        auto slice = line.as_slice().trim_end();
+        if (slice.len() == 0) continue;
+        lines.push_back(slice);   
     }
 
     vector<Utf8String> inputs(lines.size());
