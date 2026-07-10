@@ -100,7 +100,7 @@ class Utf8String {
     vector<int> seg;
 
     void parse(int i) {
-        if(i) seg.pop_back();
+        if(seg.size()) seg.pop_back();
         while (i < s.size()) {
             seg.push_back(i);
             int len = utf8util::expect_len(s[i]);
@@ -114,23 +114,23 @@ public:
     class Iter;
 
     class Slice {
-        const Utf8String& str;
+        const Utf8String* str;
         int s, e;
-        Slice(const Utf8String& str, int s, int e) : str(str), s(s), e(e) {}
+        Slice(const Utf8String* str, int s, int e) : str(str), s(s), e(e) {} 
 
         friend class Utf8String;
         friend class Iter;
 
         public:
         Slice slice(int start, int end) const {
-            return str.slice(s+start, s+end);
+            return str->slice(s+start, s+end);
         }
         Slice operator[] (int i) const {
             return slice(i, i+1);
         }
         string_view as_view() const {
             return string_view(
-                str.s.data() + str.seg[s],
+                str->s.data() + str->seg[s],
                 bytes_len()
             );
         }
@@ -140,7 +140,7 @@ public:
         }
         
         int bytes_len() const {
-            return str.seg[e] - str.seg[s];
+            return str->seg[e] - str->seg[s];
         }
 
         int len() const {
@@ -163,7 +163,7 @@ public:
         } 
 
         u32 first_as_char() const {
-            auto p = (const unsigned char*)&str.s[str.seg[s]];
+            auto p = (const unsigned char*)&str->s[str->seg[s]];
             int len = utf8util::expect_len(*p);
             if (len == 1) return p[0];
             // NOTE: invalid utf8
@@ -176,7 +176,7 @@ public:
         }
 
         bool first_is_whitespace() const {
-            if ((u8)str.s[str.seg[s]] < 128) return utf8util::is_ascii_space(str.s[str.seg[s]]);
+            if ((u8)str->s[str->seg[s]] < 128) return utf8util::is_ascii_space(str->s[str->seg[s]]);
             return utf8util::lookup_space(first_as_char());
         }
 
@@ -204,9 +204,9 @@ public:
     };
 
     class Iter {
-        const Utf8String& s;
+        const Utf8String* s;
         int i;
-        Iter(const Utf8String& s, int i) : s(s), i(i) {}
+        Iter(const Utf8String* s, int i) : s(s), i(i) {}
 
         friend class Utf8String;
         friend class Slice;
@@ -250,13 +250,13 @@ public:
     }
 
     void push_str(const Slice x) {
-        int start_byte = x.str.seg[x.s];
+        int start_byte = x.str->seg[x.s];
         int offset = s.size();
         seg.reserve(seg.size() + x.len());
         for (int i = x.s + 1; i <= x.e; i++) {
-            seg.push_back(offset + (x.str.seg[i] - start_byte));
+            seg.push_back(offset + (x.str->seg[i] - start_byte));
         }
-        s.append(x.str.s, start_byte, x.bytes_len());
+        s.append(x.str->s, start_byte, x.bytes_len());
     }
 
     void push_str(const Utf8String& x) {
@@ -283,7 +283,7 @@ public:
     }
 
     Slice slice(int start, int end) const {
-        return Slice(*this, start, end);
+        return Slice(this, start, end);
     }
 
     Slice as_slice() const {
@@ -295,11 +295,11 @@ public:
     }
 
     Iter begin() const {
-        return Iter(*this, 0);
+        return Iter(this, 0);
     }
 
     Iter end() const {
-        return Iter(*this, len());
+        return Iter(this, len());
     }
 
     bool operator==(const Utf8String& other) const {

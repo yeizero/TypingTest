@@ -9,6 +9,8 @@ using namespace std;
 
 const int LINES_DISPLAY = 5;
 const int TIME_LINE_GAP = 1;
+const int MAX_CHARS_PER_LINE = 100;
+const int MAX_TOLERANT_SPLIT_CHARS = 10;
 const auto FOCUS_TEXT_COLOR = rang::fgB::cyan;
 const auto WRONG_TEXT_COLOR = rang::fgB::red;
 const auto WRONG_SPACE_COLOR = rang::bg::red;
@@ -138,16 +140,37 @@ vector<Utf8String> read_file() {
     }
 }
 
+pair<Utf8String::Slice, Utf8String::Slice> split_tolerant(Utf8String::Slice slice) {
+    if (slice.len() <= MAX_CHARS_PER_LINE) 
+        return {slice, slice.slice(slice.len(), slice.len())};
+    const int N = MAX_CHARS_PER_LINE + 1;
+    for(int i = N; i >= N - MAX_TOLERANT_SPLIT_CHARS; i--) {
+        if (slice[i].first_is_whitespace()) 
+            return {slice.slice(0, i+1), slice.slice(i+1, slice.len())};
+    }
+    return {slice.slice(0, N), slice.slice(N, slice.len())};
+}
+
+vector<Utf8String::Slice> parse_lines(vector<Utf8String> &lines_raw) {
+    vector<Utf8String::Slice> lines;
+    for(auto& line : lines_raw) {
+        auto slice = line.as_slice();
+        while(1) {
+            auto [part, remain] = split_tolerant(slice);
+            part = part.trim_end();
+            if (part.len()) lines.push_back(part);
+            if (remain.len()) slice = remain;
+            else break;
+        }
+    }
+    return lines;
+}
+
 int main() {
     init();
 
     vector<Utf8String> lines_raw = read_file();
-    vector<Utf8String::Slice> lines;
-    for(auto& line : lines_raw) {
-        auto slice = line.as_slice().trim_end();
-        if (slice.len() == 0) continue;
-        lines.push_back(slice);   
-    }
+    vector<Utf8String::Slice> lines = parse_lines(lines_raw);
 
     vector<Utf8String> inputs(lines.size());
 
@@ -196,7 +219,8 @@ int main() {
 
         info.end_offset = offset;
 
-        cout << ter::move::moveline(-offset)
+        cout << '\n'
+             << ter::move::moveline(-offset - 1)
              << ter::show
              << flush;
 
